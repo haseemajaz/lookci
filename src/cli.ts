@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // lookci CLI (docs/05-spec.md). `accept` is the only command that writes baselines, and it is for humans.
 import { constants } from "node:fs";
-import { copyFile, writeFile } from "node:fs/promises";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -16,18 +16,19 @@ const USAGE = `Usage: lookci <command> [options]
   init                               write an example lookci.yml
   capture [--screens a,b] [--affected <git-ref>]
                                      run flows on the simulator, store screens
-  diff [--run <id>] [--json]         compare with baselines (exit 1 on any change)
+  diff [--run <id>]                  compare with baselines (exit 1 on any change)
   review [--run <id>]                write a local HTML review page
   audit [--run <id>]                 accessibility audit (exit 1 on findings)
   accept [--run <id>] [--screen a,b] accept screens as the new baseline (humans only)
   mcp                                MCP server on stdio, for coding agents
+  --version, -v                      print the version
 `;
 
 const str = { type: "string" } as const;
 const OPTIONS = {
   init: {},
   capture: { screens: str, affected: str },
-  diff: { run: str, json: { type: "boolean" as const } },
+  diff: { run: str },
   review: { run: str },
   audit: { run: str },
   accept: { run: str, screen: str },
@@ -73,13 +74,18 @@ ${sections.join("\n")}`;
 
 async function main(argv: string[]): Promise<number | "serving"> {
   const [cmd, ...rest] = argv;
+  if (cmd === "--version" || cmd === "-v") {
+    const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+    console.log(pkg.version);
+    return 0;
+  }
   if (!cmd || !Object.hasOwn(OPTIONS, cmd)) {
     process.stderr.write(USAGE);
     return !cmd || cmd === "help" || cmd === "--help" ? 0 : 2;
   }
   // Per-command options: a flag from another command (accept --screens) is an error, never ignored.
   const { values } = parseArgs({ args: rest, options: OPTIONS[cmd as keyof typeof OPTIONS] }) as {
-    values: Partial<Record<"run" | "screens" | "screen" | "affected", string>> & { json?: boolean };
+    values: Partial<Record<"run" | "screens" | "screen" | "affected", string>>;
   };
   const list = (s?: string) => s?.split(",").map((x) => x.trim()).filter(Boolean);
   const store = openStore();
@@ -98,21 +104,7 @@ async function main(argv: string[]): Promise<number | "serving"> {
       return 0;
     }
     case "diff": {
-      const config = await optionalConfig();
-      if (values.json) {
-        const { run, results } = await compareRun(store, {
-          runId: values.run,
-          masks: config?.determinism.masks,
-          tolerance: config?.determinism.tolerance,
-        });
-        const screens = results.map(({ pixelRatio, ...result }) => ({
-          ...result,
-          ...(pixelRatio !== undefined && { pixelPercent: pixelRatio * 100 }),
-        }));
-        console.log(JSON.stringify({ runId: run.runId, results: screens }));
-        return results.some((result) => result.status !== "unchanged") ? 1 : 0;
-      }
-      const r = await diffText(store, config, values.run);
+      const r = await diffText(store, await optionalConfig(), values.run);
       console.log(r.text);
       return r.changed ? 1 : 0;
     }
