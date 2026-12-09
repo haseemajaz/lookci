@@ -132,12 +132,6 @@ export function targetMinAxes(tree: A11yNode, f: Frame): { width: number; height
   };
 }
 
-/** Tightest single-axis minimum for the tree's platform (kept for callers that want one number). */
-export function targetMinAt(tree: A11yNode, f: Frame): number {
-  const { width, height } = targetMinAxes(tree, f);
-  return Math.min(width, height);
-}
-
 /** Deterministic a11y rules (§3.4). iOS points (44); Android dp (48, 32 at the screen edge). */
 export function auditA11y(tree: A11yNode): AuditFinding[] {
   const findings: AuditFinding[] = [];
