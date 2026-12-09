@@ -62,15 +62,16 @@ test("Android audit: 48 dp targets (32 dp at the screen edge), px-sized frames n
   assert.equal(minTarget({ role: "other", frame: { x: 0, y: 0, width: 390, height: 844 } }), 44);
 });
 
-test("ATF edge exception: a 32 dp control touching the screen edge passes, one inside the screen does not", () => {
+test("ATF edge rule: only the axis touching the screen edge relaxes to 32 dp", () => {
   const tree: A11yNode = {
     role: "other", platform: "android", insets: { top: 24, bottom: 24 }, frame: { x: 0, y: 0, width: 400, height: 800 },
     children: [
-      { role: "button", label: "Edge", frame: { x: 368, y: 300, width: 32, height: 32 } },
-      { role: "button", label: "Inner", frame: { x: 100, y: 300, width: 32, height: 32 } },
+      { role: "button", label: "Edge row", frame: { x: 0, y: 300, width: 40, height: 28 } }, // hugs the left edge: width ok (40 ≥ 32), height under 48 → flagged
+      { role: "button", label: "Edge ok", frame: { x: 368, y: 500, width: 32, height: 48 } }, // hugs the right edge: both axes pass
+      { role: "button", label: "Inner", frame: { x: 100, y: 300, width: 32, height: 48 } }, // inside the screen: width under 48 → flagged
     ],
   };
-  assert.deepEqual(auditA11y(tree).map((f) => f.element.label), ["Inner"]);
+  assert.deepEqual(auditA11y(tree).map((f) => f.element.label), ["Edge row", "Inner"]);
 });
 
 test("a stored Android tree keeps platform and insets through `review` (found e2e: the stored-tree schema dropped them)", async () => {

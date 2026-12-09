@@ -51,7 +51,7 @@ test("review runs every check over the stored run and says when pixel had no bas
     [
       "11 checks, 2 findings",
       "home  error  a11y   0,0 10×10 pt  button has no label",
-      "home  warn   a11y   0,0 10×10 pt  button target 10×10 pt, under 44",
+      "home  warn   a11y   0,0 10×10 pt  button target 10×10 pt, under 44×44",
       "pixel skipped, no baseline: home",
     ].join("\n"),
   );
@@ -82,7 +82,7 @@ test("review keeps readable screen findings when trees and images are damaged, a
   assert.notEqual(r.isError, true);
   const audit = (s: string) => [
     `${s.padEnd(8)}  error  a11y   0,0 10×10 pt  button has no label`,
-    `${s.padEnd(8)}  warn   a11y   0,0 10×10 pt  button target 10×10 pt, under 44`,
+    `${s.padEnd(8)}  warn   a11y   0,0 10×10 pt  button target 10×10 pt, under 44×44`,
   ];
   assert.equal(
     (r.content as { text: string }[])[0]!.text,

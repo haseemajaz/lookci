@@ -69,6 +69,22 @@ test("audit flags missing label, small target and truncation", () => {
   );
 });
 
+test("small-target at an Android screen edge relaxes only the touching axis (ATF TouchTargetSizeCheck)", () => {
+  const t: A11yNode = {
+    role: "other", platform: "android", insets: { top: 24, bottom: 24 }, frame: f(0, 0, 360, 800),
+    children: [
+      { role: "button", label: "Left edge", frame: f(0, 100, 40, 28) }, // hugs the left edge: width passes (40 ≥ 32), height fails (28 < 48)
+      { role: "button", label: "Bottom edge", frame: f(200, 768, 40, 32) }, // hugs the bottom edge: width fails (40 < 48), height passes (32 ≥ 32)
+      { role: "button", label: "Corner", frame: f(328, 768, 32, 32) }, // hugs both edges: both axes relax → passes
+      { role: "button", label: "Inner", frame: f(100, 300, 32, 48) }, // inside the screen: width fails (32 < 48)
+    ],
+  };
+  assert.deepEqual(
+    auditA11y(t).map((f) => f.element.label),
+    ["Left edge", "Bottom edge", "Inner"],
+  );
+});
+
 test("elements with different ids never pair up, by label or by position", () => {
   const save = { role: "button", label: "Go", id: "save", frame: f(0, 100) };
   const del = { role: "button", label: "Go", id: "delete", frame: f(0, 100) };
