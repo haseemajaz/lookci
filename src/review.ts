@@ -1,6 +1,6 @@
 // Deterministic checks over one stored capture (docs/06-ux-cases.md). lookci finds; the coding agent fixes (D3, D11).
 import {
-  auditA11y, clippedElements, copySlop, flatten, INTERACTIVE_ROLES, insetViolations, leaves, overlappingTargets, targetMinAt,
+  auditA11y, clippedElements, copySlop, flatten, INTERACTIVE_ROLES, insetViolations, leaves, overlappingTargets, targetMinAxes,
   type A11yElement, type A11yNode, type Frame,
 } from "./a11y.ts";
 import { PNG } from "pngjs";
@@ -49,7 +49,8 @@ function a11yFindings(screen: string, tree: A11yNode): Finding[] {
     if (rule === "missing-label") return { ...base, severity: "error" as const, note: elementNote(el, " has no label") };
     if (rule === "small-target") {
       const unit = tree.platform === "android" ? "dp" : "pt";
-      return { ...base, severity: "warn" as const, note: elementNote(el, ` target ${Math.round(el.frame.width)}×${Math.round(el.frame.height)} ${unit}, under ${targetMinAt(tree, el.frame)}`) };
+      const { width: minW, height: minH } = targetMinAxes(tree, el.frame);
+      return { ...base, severity: "warn" as const, note: elementNote(el, ` target ${Math.round(el.frame.width)}×${Math.round(el.frame.height)} ${unit}, under ${minW}×${minH}`) };
     }
     return { ...base, severity: "warn" as const, note: elementNote(el, " looks truncated") };
   });

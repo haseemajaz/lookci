@@ -117,11 +117,25 @@ export function diffA11y(beforeTree: A11yNode, afterTree: A11yNode): A11yChange[
 /** Smallest touch target for the tree's platform: 44 pt on iOS, 48 dp on Android. */
 export const minTarget = (tree: A11yNode): number => (tree.platform === "android" ? MIN_TARGET_DP : MIN_TARGET_PT);
 
-// shortcut: any screen-edge contact (either axis) relaxes both sides to 32 dp; ATF's exact edge rule is not ported. Upgrade if edge-hugging 40 dp rows get missed.
-export function targetMinAt(tree: A11yNode, f: Frame): number {
+/** Smallest touch target per axis (Google ATF TouchTargetSizeCheck). On Android, an element touching the
+ * left/right screen edge relaxes only the width minimum (32 dp); one touching the top/bottom edge relaxes
+ * only the height minimum. iOS keeps 44 pt on both axes. */
+export function targetMinAxes(tree: A11yNode, f: Frame): { width: number; height: number } {
+  const base = minTarget(tree);
+  if (tree.platform !== "android") return { width: base, height: base };
   const s = tree.frame;
-  const atEdge = f.x <= s.x + 1 || f.y <= s.y + 1 || f.x + f.width >= s.x + s.width - 1 || f.y + f.height >= s.y + s.height - 1;
-  return tree.platform === "android" && atEdge ? MIN_TARGET_EDGE_DP : minTarget(tree);
+  const touchesX = f.x <= s.x + 1 || f.x + f.width >= s.x + s.width - 1;
+  const touchesY = f.y <= s.y + 1 || f.y + f.height >= s.y + s.height - 1;
+  return {
+    width: touchesX ? MIN_TARGET_EDGE_DP : base,
+    height: touchesY ? MIN_TARGET_EDGE_DP : base,
+  };
+}
+
+/** Tightest single-axis minimum for the tree's platform (kept for callers that want one number). */
+export function targetMinAt(tree: A11yNode, f: Frame): number {
+  const { width, height } = targetMinAxes(tree, f);
+  return Math.min(width, height);
 }
 
 /** Deterministic a11y rules (§3.4). iOS points (44); Android dp (48, 32 at the screen edge). */
@@ -132,8 +146,8 @@ export function auditA11y(tree: A11yNode): AuditFinding[] {
     if (interactive && !el.label && !(el.role === "textfield" && el.value)) {
       findings.push({ rule: "missing-label", element: el });
     }
-    const min = targetMinAt(tree, el.frame);
-    if (interactive && (el.frame.width < min || el.frame.height < min)) {
+    const { width: minW, height: minH } = targetMinAxes(tree, el.frame);
+    if (interactive && (el.frame.width < minW || el.frame.height < minH)) {
       findings.push({ rule: "small-target", element: el });
     }
     if (el.label && /(…|\.\.\.)$/.test(el.label.trim())) findings.push({ rule: "truncated", element: el });

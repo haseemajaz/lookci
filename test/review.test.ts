@@ -18,8 +18,8 @@ test("a11y: audit rules become findings with rect, severity and a note naming th
   const findings = reviewScreen("home", screenOf(node("button", undefined, 4, 8, 20, 20), node("button", "Save", 4, 40, 30, 30)));
   assert.deepEqual(findings, [
     { check: "a11y", screen: "home", rect: [4, 8, 20, 20], severity: "error", note: "button has no label" },
-    { check: "a11y", screen: "home", rect: [4, 8, 20, 20], severity: "warn", note: "button target 20×20 pt, under 44" },
-    { check: "a11y", screen: "home", rect: [4, 40, 30, 30], severity: "warn", note: 'button "Save" target 30×30 pt, under 44' },
+    { check: "a11y", screen: "home", rect: [4, 8, 20, 20], severity: "warn", note: "button target 20×20 pt, under 44×44" },
+    { check: "a11y", screen: "home", rect: [4, 40, 30, 30], severity: "warn", note: 'button "Save" target 30×30 pt, under 44×44' },
   ]);
 });
 

@@ -245,7 +245,7 @@ test("review --screens --check prints the sliced findings and rejects unknown ch
   await store.finishRun(r1);
   const rv = run(dir, "review", "--screens", "about", "--check", "a11y");
   assert.equal(rv.code, 0, rv.out);
-  assert.match(rv.out, /^1 check, 1 finding\nabout  warn   a11y   0,0 10×10 pt  button "Save" target 10×10 pt, under 44\n/);
+  assert.match(rv.out, /^1 check, 1 finding\nabout  warn   a11y   0,0 10×10 pt  button "Save" target 10×10 pt, under 44×44\n/);
   assert.doesNotMatch(rv.out, /home/);
   const page = await readFile(join(dir, ".lookci", "runs", r1, "review.html"), "utf8");
   assert.doesNotMatch(page, /<h2>home/);
