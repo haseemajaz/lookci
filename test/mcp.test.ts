@@ -188,6 +188,31 @@ test("review caches swarm verdicts by screen content (PNG + tree + baseline + ma
   assert.equal((await call("review", { checks: [] })).isError, true);
 });
 
+test("review validates every verdict before writing any", async () => {
+  const { client, store, runId, call, textOf } = await connect();
+  try {
+    await store.writeVerdict(runId, "home", "top", "Existing note");
+    const valid = [
+      { screen: "home", concern: "top", note: "Replacement note" },
+      { screen: "home", concern: "pixel", note: "New note" },
+    ];
+    const rejected = await call("review", {
+      runId,
+      verdicts: [...valid, { screen: "unknown", concern: "top", note: "Unknown screen" }],
+    });
+    assert.equal(rejected.isError, true);
+    assert.match(textOf(rejected), /has no screen "unknown"/);
+    assert.deepEqual(await store.readVerdicts(runId, "home"), { top: "Existing note" });
+
+    const accepted = await call("review", { runId, checks: ["copy"], verdicts: valid });
+    assert.notEqual(accepted.isError, true);
+    assert.deepEqual(await store.readVerdicts(runId, "home"), { top: "Replacement note", pixel: "New note" });
+  } finally {
+    await client.close();
+    await rm(join(store.root, ".."), { recursive: true, force: true });
+  }
+});
+
 test("screen kind annotated draws the review findings; compare needs a baseline", async () => {
   const { store, runId, call, textOf } = await connect();
   const img = await call("screen", { screen: "home", kind: "annotated" });
