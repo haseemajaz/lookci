@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { auditA11y, type A11yNode } from "../src/a11y.ts";
 import { formatAudit, formatDiff, type ScreenResult } from "../src/report.ts";
 
 const f = (x: number, y: number) => ({ x, y, width: 100, height: 44 });
@@ -70,4 +71,20 @@ test("audit text groups findings by screen", () => {
     { screen: "profile", findings: [] },
   ]);
   assert.equal(out, 'home\n  small-target  button "x"  20×20 pt\nprofile  ok');
+});
+
+const syntheticButton = (platform?: "android"): A11yNode => ({
+  role: "other",
+  ...(platform ? { platform } : {}),
+  frame: { x: 0, y: 0, width: 400, height: 800 },
+  children: [
+    { role: "button", label: "x", frame: { x: 80, y: 120, width: 20, height: 20 } },
+  ],
+});
+
+test("audit text uses dp for a 20×20 Android button and pt for iOS", () => {
+  const android = formatAudit([{ screen: "home", findings: auditA11y(syntheticButton("android")) }], "android");
+  const ios = formatAudit([{ screen: "home", findings: auditA11y(syntheticButton()) }], "ios");
+  assert.equal(android, 'home\n  small-target  button "x"  20×20 dp');
+  assert.equal(ios, 'home\n  small-target  button "x"  20×20 pt');
 });

@@ -123,7 +123,7 @@ export function createServer(deps: ServerDeps): McpServer {
       description: "Deterministic accessibility audit of a run: missing labels, touch targets under 44×44 pt, truncated text.",
       inputSchema: { runId },
     },
-    guard(async (args) => text(await perRun(store, args.runId, async (run) => formatAudit((await auditRun(store, run.runId)).screens)))),
+    guard(async (args) => text(await perRun(store, args.runId, async (run) => formatAudit((await auditRun(store, run.runId)).screens, run.fingerprint.platform)))),
   );
 
   server.registerTool(

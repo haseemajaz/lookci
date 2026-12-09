@@ -207,7 +207,7 @@ async function main(argv: string[]): Promise<number | "serving"> {
       const audits = [];
       for (const meta of await store.targetRuns(values.run)) audits.push(await auditRun(store, meta.runId));
       if (values.json) console.log(JSON.stringify(audits.length === 1 ? { runId: audits[0]!.run.runId, screens: audits[0]!.screens } : { runs: audits.map(({ run, screens }) => ({ runId: run.runId, device: run.fingerprint.device, ...(run.fingerprint.variant && { variant: run.fingerprint.variant }), screens })) }));
-      else console.log(audits.length === 1 ? formatAudit(audits[0]!.screens) : audits.map(({ run, screens }) => `## ${runLabel(run)} (run ${run.runId})\n${formatAudit(screens)}`).join("\n\n"));
+      else console.log(audits.length === 1 ? formatAudit(audits[0]!.screens, audits[0]!.run.fingerprint.platform) : audits.map(({ run, screens }) => `## ${runLabel(run)} (run ${run.runId})\n${formatAudit(screens, run.fingerprint.platform)}`).join("\n\n"));
       return audits.some((a) => a.screens.some((s) => s.findings.length)) ? 1 : 0;
     }
     case "accept": {

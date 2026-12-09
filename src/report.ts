@@ -91,7 +91,8 @@ export function formatDiff(results: ScreenResult[], opts: { noBaselineFor?: stri
   return out.join("\n");
 }
 
-export function formatAudit(screens: { screen: string; findings: AuditFinding[] }[]): string {
+export function formatAudit(screens: { screen: string; findings: AuditFinding[] }[], platform?: "ios" | "android"): string {
+  const unit = platform === "android" ? "dp" : "pt";
   const out: string[] = [];
   for (const { screen, findings } of screens) {
     if (!findings.length) {
@@ -100,8 +101,7 @@ export function formatAudit(screens: { screen: string; findings: AuditFinding[] 
     }
     out.push(screen);
     for (const { rule, element: el } of findings) {
-      // shortcut: the audit text says pt for Android dp too (the finding carries no platform); upgrade when AuditFinding carries the unit.
-      const size = rule === "small-target" ? `  ${el.frame.width}×${el.frame.height} pt` : "";
+      const size = rule === "small-target" ? `  ${el.frame.width}×${el.frame.height} ${unit}` : "";
       out.push(`  ${rule}  ${describe(el)}${idTag(el)}${size}`);
     }
   }
