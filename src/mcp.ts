@@ -142,7 +142,11 @@ export function createServer(deps: ServerDeps): McpServer {
     guard(async (args) => {
       if (args.verdicts?.length && !args.runId) throw new Error("Pass runId with verdicts, so they attach to the run that was judged");
       const config = await deps.getConfig();
-      for (const v of args.verdicts ?? []) await store.writeVerdict(args.runId, v.screen, v.concern, v.note, config?.determinism.masks);
+      const verdicts = args.verdicts ?? [];
+      const masks = config?.determinism.masks;
+      // Reject an invalid verdict before changing any cached notes.
+      for (const v of verdicts) await store.verdictKey(args.runId, v.screen, masks);
+      for (const v of verdicts) await store.writeVerdict(args.runId, v.screen, v.concern, v.note, masks);
       return text(await perRun(store, args.runId, async (run) => {
         const r = await reviewRun(store, { runId: run.runId, masks: config?.determinism.masks, allow: config?.style.allow, screens: args.screens, checks: args.checks });
         return formatReview(r.findings, r.skipped, r.partial, r);
