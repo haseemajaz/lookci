@@ -362,3 +362,11 @@ test("review --serve waits for the human's decision, applies accepts and exits 1
   assert.deepEqual(saved.declined, [{ screen: "about", note: 'Button should stay "Save"' }]);
 });
 
+test("--version and -v print the package version and exit 0", async () => {
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+  for (const flag of ["--version", "-v"]) {
+    const r = run(tmpdir(), flag);
+    assert.equal(r.code, 0, r.out);
+    assert.equal(r.out.trim(), pkg.version);
+  }
+});
