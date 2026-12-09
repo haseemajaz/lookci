@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // lookci CLI (docs/05-spec.md). `accept` is the only command that writes baselines, and it is for humans.
 import { constants } from "node:fs";
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -31,6 +31,7 @@ const USAGE = `Usage: lookci <command> [options]
   audit [--run <id>] [--json]        accessibility audit (exit 1 on findings)
   accept [--run <id>] [--screen a,b] accept screens as the new baseline (humans only)
   mcp                                MCP server on stdio, for coding agents
+  --version, -v                      print the version
 
 Exit codes: 0 = success/no changes or findings; 1 = changes or findings; 2 = error.
 `;
@@ -132,6 +133,11 @@ async function serve(store: Store, r: Reviewed): Promise<number> {
 
 async function main(argv: string[]): Promise<number | "serving"> {
   const [cmd, ...rest] = argv;
+  if (cmd === "--version" || cmd === "-v") {
+    const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+    console.log(pkg.version);
+    return 0;
+  }
   if (!cmd || !Object.hasOwn(OPTIONS, cmd)) {
     process.stderr.write(USAGE);
     return !cmd || cmd === "help" || cmd === "--help" ? 0 : 2;
